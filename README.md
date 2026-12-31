@@ -35,16 +35,51 @@ A Windows desktop app that shows live 2×2 pages of stock charts from **Zerodha 
 
 ## Install
 
-1. Download **[Kite-Chart-Setup.exe](https://github.com/sekarchandru8/kite-chart-windows/releases/latest/download/Kite-Chart-Setup.exe)**.
-2. Double-click it and follow the steps. It needs no administrator rights.
+**[⬇ Download Kite-Chart-Setup.exe](https://github.com/sekarchandru8/kite-chart-windows/releases/latest/download/Kite-Chart-Setup.exe)** (about 19 MB, 64-bit Windows 10 version 1809 or newer, or Windows 11)
 
-Setup brings everything the app needs, Python and all libraries included. If Microsoft Edge WebView2 is missing, it is downloaded from Microsoft and installed.
+You don't need Python, Rust or administrator rights. Setup contains the app and all its libraries.
 
-The installer isn't signed, so Windows SmartScreen may warn: choose **More info > Run anyway**.
+### Step by step
 
-To remove the app, use **Settings > Apps**. Your settings stay in `%LOCALAPPDATA%\Kite Chart` and your login in Windows Credential Manager until you delete them.
+1. **Download** `Kite-Chart-Setup.exe` with the link above. If the browser says the file isn't commonly downloaded, choose **Keep**.
+2. **Double-click** the downloaded file. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. It appears because the installer isn't signed.
+3. **Choose** whether you want a Desktop shortcut and click **Next**, then **Install**.
+4. **Wait** for it to finish. If Microsoft Edge WebView2, which draws the window, is missing, setup downloads it from Microsoft and installs it. That needs an internet connection.
+5. **Click Finish** with **Open Kite Chart** ticked. Later, open it from the Start menu or the Desktop shortcut.
+6. **Connect your Zerodha account:** the top bar says **no keys** at first. Follow [Connect it to Zerodha](#connect-it-to-zerodha) below. You do that once; after that you only log in each day.
 
-To build it from this source yourself, see [DEVELOPMENT.md](DEVELOPMENT.md).
+To check that all is well, open the **Floorplan** tab after logging in: everything should be green.
+
+### Where things are
+
+| What | Where |
+|---|---|
+| The app | `%LOCALAPPDATA%\Programs\Kite Chart` |
+| Your settings and the log | `%LOCALAPPDATA%\Kite Chart` |
+| Your login secrets | Windows Credential Manager |
+
+### Check the download (optional)
+
+The [release page](https://github.com/sekarchandru8/kite-chart-windows/releases/latest) lists the installer's SHA-256. Compare it with yours, in PowerShell:
+
+```powershell
+Get-FileHash "$env:USERPROFILE\Downloads\Kite-Chart-Setup.exe"
+```
+
+### If setup doesn't work
+
+| Problem | What to do |
+|---|---|
+| Setup says Kite Chart is running | Close all its windows, then click **OK** or **Retry**. |
+| "Microsoft Edge WebView2 could not be downloaded" | Check the internet connection and run setup again, or install the [Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) yourself first. |
+| The antivirus blocks the file | Check the download as above, then allow it in the antivirus. |
+| The app is installed but something is wrong | See [Troubleshooting](#troubleshooting). |
+
+### Uninstall
+
+Open **Settings > Apps > Installed apps** (Windows 10: **Apps & features**), find **Kite Chart** and choose **Uninstall**. Your settings and login stay on the PC. To remove them too, delete the folder `%LOCALAPPDATA%\Kite Chart` and the "Kite Chart" entries in Control Panel > Credential Manager > Windows Credentials.
+
+To build the app from this source instead, see [DEVELOPMENT.md](DEVELOPMENT.md).
 ## Connect it to Zerodha
 
 You do steps 1 to 3 only once.

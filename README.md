@@ -4,7 +4,7 @@ A Windows desktop app that shows live 2×2 pages of stock charts from **Zerodha 
 
 ![Kite 2×2 Charts: the Top Gainers page with four live charts](docs/images/top-gainers.png)
 
-*The pictures were taken in the Linux version, which has the same pages. The Amount, filters and watchlist are examples, and the trades in the Brokerage picture are made up. The stocks are simply what the lists held that day, not recommendations.*
+*The pictures show the Windows app after the market closed on 31 December 2026. The Amount, filters and watchlist are examples, and the trades in the Brokerage picture are made up. The stocks are simply what the lists held that day, not recommendations.*
 
 **Contents:** [What you need](#what-you-need) · [Install](#install) · [Connect it to Zerodha](#connect-it-to-zerodha) · [Using the app](#using-the-app) · [Updating](#updating) · [Moving to another PC](#moving-to-another-pc) · [Your login details](#your-login-details) · [Troubleshooting](#troubleshooting)
 
@@ -133,13 +133,13 @@ If the **Login** button doesn't work, open **API keys** and use **Log in on Zero
 
 | On the chart | What it means |
 |---|---|
-| **APOLLOPIPE** | The stock's symbol. Double-click it to copy it. |
-| **-1181/2470** (right after the symbol, as in APOLLOPIPE-1181/2470) | The company's size: its rank by market value (market cap) among NSE's normally traded (EQ) companies, 1 being the biggest. Updated from NSE's daily file. Blank for anything else, such as an ETF, an SME stock or a delivery-only (BE/BZ) stock. It is never copied with the symbol. |
-| **4.04x** | The stock's intraday (MIS) leverage |
+| **DBL** | The stock's symbol. Double-click it to copy it. |
+| **-731/2472** (right after the symbol, as in DBL-731/2472) | The company's size: its rank by market value (market cap) among NSE's normally traded (EQ) companies, 1 being the biggest. Updated from NSE's daily file. Blank for anything else, such as an ETF, an SME stock or a delivery-only (BE/BZ) stock. It is never copied with the symbol. |
+| **5.00x** | The stock's intraday (MIS) leverage |
 | **5m** | This chart's timeframe, from 1 minute to 1 month |
-| **Qty 94** | How many shares your amount buys or shorts intraday: amount × leverage ÷ price, minus the Threshold. It uses Kite's latest price, which after the market closes can differ slightly from the last candle. |
+| **Qty 128** | How many shares your amount buys or shorts intraday: amount × leverage ÷ price, minus the Threshold. It uses Kite's latest price, which after the market closes can differ slightly from the last candle. |
 | **⏱ closed** | The market is closed. While it is open, this counts down to the end of the current candle. |
-| **Vol 2.05M -2.89%** | Volume so far today, and the change from the previous close |
+| **Vol 16.84M +14.60%** | Volume so far today, and the change from the previous close |
 | **OPEN** | Today's opening price (yellow dashed line). Before today's is set (about 09:08) and on holidays, the last session's. |
 | **+10% / -10% / +20% / -20%** | That far above or below the opening price (thin red lines, when in view), with the price on the right axis |
 | **Lower circuit / Upper circuit: no price move since …** | The price has been stuck at that limit for 15 minutes or more. A stock stuck at any other price says **No price move since …** |

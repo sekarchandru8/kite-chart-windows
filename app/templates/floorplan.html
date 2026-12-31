@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kite Chart — project floorplan</title>
+<style>
+:root { --ink:#1d2b3a; --muted:#5f7286; --ok:#1f9d55; --fail:#d64545; --idle:#9aa3ad; --paper:#f4f7fa; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+header { display:flex; flex-wrap:wrap; gap:18px; align-items:center; justify-content:space-between; padding:18px 28px 6px; }
+h1 { font-size:20px; margin:0; letter-spacing:.2px; }
+.sub { color:var(--muted); margin-top:2px; }
+.stats { display:flex; gap:10px; }
+.stat { background:#fff; border:1px solid #d7e0ea; border-radius:8px; padding:8px 14px; min-width:110px; }
+.stat b { display:block; font-size:22px; font-variant-numeric:tabular-nums; }
+.stat.ok b { color:var(--ok); } .stat.fail b { color:var(--fail); } .stat.idle b { color:var(--idle); }
+.legend { display:flex; gap:18px; padding:4px 28px 10px; color:var(--muted); flex-wrap:wrap; }
+.legend span { display:inline-flex; align-items:center; gap:6px; }
+.sw { width:28px; height:0; border-top:3px solid; display:inline-block; }
+.wrap { padding:0 18px; }
+#plan { width:100%; height:auto; background:#fff; border:1px solid #c5d3e0; border-radius:8px; display:block; }
+.wall { fill:#fbfcfd; stroke:#233446; stroke-width:4; }
+.wall2 { fill:none; stroke:#233446; stroke-width:1; opacity:.35; }
+.plate rect { fill:#233446; }
+.plate text { font:700 11.5px system-ui,sans-serif; letter-spacing:1.4px; fill:#fff; }
+.dim { font:11px ui-monospace,Menlo,monospace; fill:#7b8da0; }
+.ttl { font:700 15px system-ui,sans-serif; letter-spacing:1.2px; fill:#233446; }
+.node rect { stroke-width:2; }
+.node.plain rect { stroke-width:1.5; }
+.nt { font:600 13px system-ui,sans-serif; fill:var(--ink); }
+.ns { font:11px system-ui,sans-serif; fill:var(--muted); }
+.ct { font:11px ui-monospace,Menlo,monospace; fill:var(--ink); text-anchor:middle; }
+.chip rect { stroke-width:1.5; }
+.edge .line { fill:none; stroke-width:3; }
+.edge .hit { fill:none; stroke:transparent; stroke-width:14; }
+.edge.ok .line { stroke:var(--ok); stroke-dasharray:10 6; animation:flow 1.2s linear infinite; }
+.edge.fail .line { stroke:var(--fail); }
+.edge.idle .line { stroke:var(--idle); stroke-dasharray:3 5; }
+@keyframes flow { to { stroke-dashoffset:-16; } }
+@media (prefers-reduced-motion: reduce) { .edge.ok .line { animation:none; } }
+.num { fill:#fff; stroke:var(--ok); stroke-width:1.5; }
+.edge.idle .num { stroke:var(--idle); }
+.numt { font:700 9.5px system-ui,sans-serif; text-anchor:middle; fill:var(--ink); }
+.x circle { fill:var(--fail); stroke:#fff; stroke-width:2; }
+.x path { stroke:#fff; stroke-width:2.2; stroke-linecap:round; }
+.edge, .node, .chip { cursor:pointer; }
+.hl .line { stroke-width:6 !important; }
+.hl rect { stroke-width:4 !important; }
+section { padding:18px 28px 40px; }
+h2 { font-size:15px; margin:6px 0 10px; }
+table { width:100%; border-collapse:collapse; background:#fff; border:1px solid #d7e0ea; border-radius:8px; overflow:hidden; }
+th, td { text-align:left; padding:7px 10px; border-bottom:1px solid #edf1f5; vertical-align:top; }
+th { background:#f0f4f8; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; }
+tr.hlr td { background:#fff8d6; }
+.mono { font-family:ui-monospace,Menlo,monospace; font-size:12px; white-space:nowrap; }
+.muted { color:var(--muted); }
+.pill { font-size:11px; font-weight:700; padding:2px 8px; border-radius:10px; color:#fff; white-space:nowrap; }
+.pill.ok { background:var(--ok); } .pill.fail { background:var(--fail); } .pill.idle { background:var(--idle); }
+.filters button { border:1px solid #c5d3e0; background:#fff; border-radius:6px; padding:4px 10px; margin-right:6px; cursor:pointer; }
+.filters button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+</style></head><body>
+<header>
+  <div><h1>Kite Chart — project floorplan</h1>
+  <div class="sub">What is connected to what. Hover any line, box or route for the check result. Click to find it in the table.
+  Press <b>↻ Re-check</b> above to run the checks again.</div></div>
+  <div class="stats">
+    <div class="stat ok"><b>{{OK}}</b>working</div>
+    <div class="stat fail"><b>{{FAIL}}</b>broken</div>
+    <div class="stat idle"><b>{{IDLE}}</b>not used</div>
+  </div>
+</header>
+<div class="legend">
+  <span><i class="sw" style="border-color:var(--ok);border-top-style:dashed"></i>Green: connection works (moving dashes = flowing)</span>
+  <span><i class="sw" style="border-color:var(--fail)"></i>Red ✕: broken, or not happening right now</span>
+  <span><i class="sw" style="border-color:var(--idle);border-top-style:dotted"></i>Grey: present but unused</span>
+  <span>Boxes with a dot have their own check; plain boxes are code inside the app.</span>
+</div>
+<div class="wrap">{{SVG}}</div>
+<section>
+  <h2>Every check ({{ROWS}}) — broken first</h2>
+  <div class="filters" style="margin-bottom:10px">
+    <button data-f="all" class="on">All</button><button data-f="fail">Broken</button><button data-f="ok">Working</button><button data-f="idle">Not used</button>
+  </div>
+  <table><thead><tr><th>Status</th><th>#</th><th>Connection / part</th><th>What</th><th>Result</th></tr></thead>
+  <tbody>{{TABLE}}</tbody></table>
+</section>
+<script>
+const rows = [...document.querySelectorAll("tbody tr")];
+const clear = () => document.querySelectorAll(".hl,.hlr").forEach((e) => e.classList.remove("hl", "hlr"));
+document.querySelectorAll("svg [data-k]").forEach((el) => el.addEventListener("click", () => {
+  clear(); el.classList.add("hl");
+  const r = rows.find((r) => r.dataset.k === el.dataset.k);
+  if (r) { r.classList.add("hlr"); r.scrollIntoView({ behavior: "smooth", block: "center" }); }
+}));
+rows.forEach((r) => r.addEventListener("click", () => {
+  clear(); r.classList.add("hlr");
+  const el = document.querySelector(`svg [data-k="${CSS.escape(r.dataset.k)}"]`);
+  if (el) { el.classList.add("hl"); el.scrollIntoView({ behavior: "smooth", block: "center" }); }
+}));
+document.querySelectorAll(".filters button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".filters button").forEach((x) => x.classList.toggle("on", x === b));
+  rows.forEach((r) => r.style.display = (b.dataset.f === "all" || r.classList.contains(b.dataset.f)) ? "" : "none");
+}));
+</script>
+</body></html>

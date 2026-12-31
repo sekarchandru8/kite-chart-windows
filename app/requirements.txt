@@ -1,0 +1,52 @@
+# Kite Chart for Windows: Python libraries, installed by packaging/build.ps1.
+#
+# Exact versions (==): every build gets exactly the versions the app was tested
+# with. To upgrade one: change its version here, build, then run the tests.
+
+# ---- used by the app directly ------------------------------------------------
+Flask==3.1.3          # web backend serving the API + the page
+kiteconnect==5.2.2    # Zerodha Kite Connect: login, quotes, candles, live ticks
+requests==2.34.2      # HTTP client for the Zerodha login
+urllib3==2.8.1        # requests' HTTP layer
+certifi==2026.11.20   # trusted root certificates (used together with Windows' own, see tls.py)
+pywebview==6.2.1      # native desktop window (Edge WebView2)
+keyring==25.7.0       # Windows Credential Manager, for the login secrets
+maturin==1.16.0       # builds the Rust core ./kitecore (PyO3)
+
+# ---- what those need (pinned too, so setup is repeatable) --------------------
+attrs==26.1.0
+autobahn==19.11.2
+Automat==25.4.16
+blinker==1.9.0
+bottle==0.13.5
+cffi==2.1.1
+charset-normalizer==3.5.3
+click==8.5.1
+clr_loader==0.3.1
+constantly==23.10.4
+cryptography==51.0.1
+hyperlink==21.0.0
+idna==3.22
+Incremental==24.11.0
+itsdangerous==2.2.0
+jaraco.classes==3.4.0
+jaraco.context==6.1.2
+jaraco.functools==4.6.0
+Jinja2==3.1.6
+MarkupSafe==3.0.4
+more-itertools==11.2.1
+proxy_tools==0.1.0
+pycparser==3.12
+pyOpenSSL==26.5.1
+python-dateutil==4.0.0
+pythonnet==3.2.1
+pywin32==312
+pywin32-ctypes==0.2.3
+service-identity==26.1.0
+six==1.17.0
+Twisted==26.10.0
+txaio==26.11.1
+typing_extensions==4.16.0
+tzdata==2026.6
+Werkzeug==3.1.9
+zope.interface==8.7

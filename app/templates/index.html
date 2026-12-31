@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kite 2×2 Charts</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <!-- Chart library: a local copy of the official npm lightweight-charts 4.1.3
+       (app/static/vendor/, Apache-2.0: see lightweight-charts-LICENSE.txt), so the
+       charts draw without the internet. integrity = its sha384: the page refuses
+       a changed file. Upgrading? Put the new file in app/static/vendor/, then
+       update CHART_LIB in kitechart/web.py and the src + hash here. -->
+  <script src="/static/vendor/lightweight-charts-4.1.3.standalone.production.js"
+          integrity="sha384-JZigAjwiaZtkUbA44CWkPaT3iBb/mU5pO6QOANp+OqHd4q+1+7MG1kzp2OOP9ZfP"></script>
+</head>
+<body>
+  <!-- Top bar. Shown: Zerodha Brokerage, Refresh page, RAM, Default TF, API keys, login,
+       Amount, symbol search.
+       Everything marked "tucked" is hidden until "Filters" is clicked, but still
+       works with its saved value (the list and leverage filters stay applied). -->
+  <header id="topbar">
+    <div class="brand">Kite&nbsp;2×2</div>
+    <button id="btnBrk" class="btn" title="Today's P&amp;L after Zerodha charges">Zerodha Brokerage</button>
+
+    <button id="btnRefreshPage" class="btn" title="Refresh every chart on this page">⟳ Refresh page</button>
+
+    <!-- live RAM: this app, the whole PC -->
+    <div id="memMeter" class="mem-meter" title="RAM">
+      <span class="mem-label">RAM</span>
+      <span id="memApp" class="mem-app">–</span>
+      <span class="mem-bar"><span id="memBarFill" class="mem-bar-fill"></span></span>
+      <span id="memSys" class="mem-sys"></span>
+    </div>
+
+    <div id="defaultTfWrap" class="group">
+      <label class="muted" for="defaultTf">Default TF</label>
+      <select id="defaultTf" class="tf-select" title="Timeframe for every chart on every tab (each chart can still be changed on its own)"></select>
+    </div>
+
+    <div class="group">
+      <span id="authStatus" class="pill pill-off">checking…</span>
+      <span id="sessionTimer" class="pill session-timer hidden" title="time left before auto-logoff"></span>
+      <button id="btnKeys" class="btn">API keys</button>
+      <button id="btnLogin" class="btn btn-accent">Login</button>
+      <button id="btnLogout" class="btn hidden">Logout</button>
+    </div>
+
+    <!-- Pages 1, 6, 3, 4: Kite list filters (LTP range applies to all four) -->
+    <div id="page1-controls" class="group filters tucked">
+      <label title="Which stocks Kite's lists rank: every NSE equity, or only F&amp;O stocks">Universe
+        <select id="universe" class="tf-select">
+          <option value="all">All NSE</option>
+          <option value="fno">F&amp;O stocks</option>
+        </select>
+      </label>
+      <label class="chk" title="Ticked: the 100 biggest companies (rank 1-100 after the symbol) can appear in the lists. Unticked: they are left out and the remaining stocks take their places"><input id="showTop100" type="checkbox" /> Top 100</label>
+      <label>Min ₹ <input id="minPrice" type="number" step="0.05" /></label>
+      <label>Max ₹ <input id="maxPrice" type="number" step="0.05" /></label>
+      <label title="Top Gainers / Top Losers: minimum day volume">Min Vol <input id="minVolume" type="number" min="0" step="100000" /></label>
+      <label>Refresh <input id="refreshSecs" type="number" min="5" step="1" />s</label>
+      <label class="chk"><input id="autoApply" type="checkbox" /> auto</label>
+      <button id="btnApply" class="btn">Apply</button>
+    </div>
+
+    <!-- Leverage filter: every page (Static charts that fail are covered) -->
+    <div id="levFilter" class="group filters lev-filter tucked">
+      <label class="chk" title="Show only stocks whose intraday (MIS) leverage passes"><input id="levOn" type="checkbox" /> Leverage</label>
+      <button id="levDir" class="btn sm" title="Switch: at or above (≥) / at or below (≤)">≥</button>
+      <input id="levValue" type="number" min="1" step="0.25" title="Leverage, e.g. 4 or 3.83" />
+      <button id="levUp" class="btn sm" title="Raise by 0.25">▲</button>
+      <button id="levDown" class="btn sm" title="Lower by 0.25">▼</button>
+    </div>
+
+    <!-- Intraday amount: each chart shows the qty this buys / shorts -->
+    <div class="group filters">
+      <label title="Your intraday amount. Each chart shows qty = amount × stock's MIS leverage ÷ price">Amount ₹ <input id="tradeAmt" type="number" min="0" step="1000" placeholder="e.g. 10000" /></label>
+      <label class="tucked" title="Shares subtracted from each chart's qty: qty = (amount ÷ price) × leverage − threshold">Threshold <input id="tradeThr" type="number" min="0" step="1" placeholder="0" /></label>
+    </div>
+
+    <!-- Page 2: manual symbol search -->
+    <div id="page2-controls" class="group hidden">
+      <div class="search-wrap">
+        <input id="searchSym" type="text" placeholder="Symbol or name e.g. INFY" autocomplete="off" />
+        <div id="searchSuggest" class="suggest hidden"></div>
+      </div>
+      <select id="searchTarget" title="load into which chart">
+        <option value="0">Chart 1</option>
+        <option value="1">Chart 2</option>
+        <option value="2">Chart 3</option>
+        <option value="3">Chart 4</option>
+      </select>
+      <button id="btnSearch" class="btn btn-accent">Search</button>
+    </div>
+
+    <div class="group">
+      <button id="btnFilters" class="btn" title="Show or hide the other settings: list filters, leverage, threshold">Filters ▾</button>
+      <span id="tick" class="muted"></span>
+    </div>
+  </header>
+
+  <!-- Kite connection / data-flow indicator -->
+  <div id="connbar" class="off"><span id="connlabel">Kite: not connected</span><span id="listsrc" class="kite" title="The stock lists come from Zerodha Kite's own quote data"></span></div>
+
+  <!-- page tabs -->
+  <nav id="tabbar">
+    <button id="tabPlan" class="tab" title="Project floorplan: what is connected to what (green = working, red = broken)"><span class="tab-name">Floorplan</span></button>
+    <button id="tab1" class="tab active" title="Kite top gainers — biggest % rise vs previous close"><span class="tab-name">Top Gainers</span><span class="popout" data-page="1" title="Open in a separate window">⧉</span></button>
+    <button id="tab6" class="tab" title="Kite top losers — biggest % fall vs previous close"><span class="tab-name">Top Losers</span><span class="popout" data-page="6" title="Open in a separate window">⧉</span></button>
+    <button id="tab3" class="tab" title="Kite most active (by volume and value) — top 4 gainers"><span class="tab-name">Active Stock Gainers</span><span class="popout" data-page="3" title="Open in a separate window">⧉</span></button>
+    <button id="tab4" class="tab" title="Kite most active (by volume and value) — top 4 losers"><span class="tab-name">Active Stock Losers</span><span class="popout" data-page="4" title="Open in a separate window">⧉</span></button>
+    <button id="tab2" class="tab" title="Your own symbols, picked with the search box"><span class="tab-name">Static</span><span class="popout" data-page="2" title="Open in a separate window">⧉</span></button>
+    <button id="tab5" class="tab" title="Your saved stocks, one chart at a time"><span class="tab-name">Watchlist</span></button>
+    <!-- one tab per stock opened with a chart's ⊞ button is inserted here -->
+    <div id="tabMenuWrap" class="tab-menu-wrap">
+      <button id="btnTabMenu" class="tab-menu-btn" title="Hide or show tabs">Tabs ▾</button>
+      <div id="tabMenu" class="tab-menu hidden">
+        <label><input type="checkbox" id="planShow" /> Floorplan</label>
+        <label><input type="checkbox" data-page="1" /> Top Gainers</label>
+        <label><input type="checkbox" data-page="6" /> Top Losers</label>
+        <label><input type="checkbox" data-page="3" /> Active Stock Gainers</label>
+        <label><input type="checkbox" data-page="4" /> Active Stock Losers</label>
+        <label><input type="checkbox" data-page="2" /> Static</label>
+        <label><input type="checkbox" data-page="5" /> Watchlist</label>
+      </div>
+    </div>
+  </nav>
+
+  <!-- pages: four 2x2 grids -->
+  <main id="grids">
+    <div id="grid1" class="grid"></div>
+    <div id="grid2" class="grid hidden"></div>
+    <div id="grid3" class="grid hidden"></div>
+    <div id="grid4" class="grid hidden"></div>
+    <div id="grid6" class="grid hidden"></div>
+    <!-- page 5: one chart + the saved watchlist on the right -->
+    <div id="grid5" class="watch-page hidden">
+      <div id="watchChart" class="watch-chart"></div>
+      <aside class="watch-side">
+        <div class="watch-head">Watchlist</div>
+        <div class="watch-add search-wrap">
+          <input id="watchSym" type="text" placeholder="Add symbol e.g. INFY" autocomplete="off" />
+          <div id="watchSuggest" class="suggest hidden"></div>
+        </div>
+        <div class="watch-cols"><span>Symbol</span><span>Last</span><span>Chg</span><span>Chg%</span><span>Vol</span><span></span></div>
+        <div id="watchList" class="watch-list"></div>
+        <div id="watchEmpty" class="muted watch-empty">Add stocks here to keep them for later. Click one to chart it.</div>
+      </aside>
+    </div>
+    <!-- Floorplan tab: the project's connections, green = working, red = broken -->
+    <div id="gridPlan" class="plan-page hidden">
+      <div class="plan-bar">
+        <button id="btnPlanCheck" class="btn" title="Run every connection check again">↻ Re-check</button>
+        <span id="planState" class="muted"></span>
+      </div>
+      <iframe id="planFrame" title="Project floorplan"></iframe>
+    </div>
+  </main>
+
+  <!-- API keys modal -->
+  <div id="keysModal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Kite API credentials</h3>
+      <p class="muted">Entered once and kept on this PC: the
+        secret and password in Windows Credential Manager. In your
+        Kite developer console set the redirect URL to
+        <code id="redirectHint"></code>.
+        Login button not working? <a href="/login/browser">Log in on Zerodha's website</a>
+        instead (saved keys needed; it comes back here).</p>
+      <label>API Key <input id="apiKey" type="text" autocomplete="off" /></label>
+      <label>API Secret <input id="apiSecret" type="password" autocomplete="off" /></label>
+      <p class="muted" style="margin:14px 0 0">Remembered for one-click login — you
+        only type the 2FA code each time.</p>
+      <label>Zerodha User ID <input id="userId" type="text" autocomplete="off" placeholder="e.g. AB1234" /></label>
+      <label>Zerodha Password <input id="userPassword" type="password" autocomplete="off" /></label>
+      <p class="muted" style="margin:14px 0 0">Moving to another PC? Choose a passphrase
+        here, then copy the folder <code>%LOCALAPPDATA%\Kite Chart</code> to the same
+        place there. It holds an encrypted copy of these details, and the new PC asks
+        for the passphrase once.</p>
+      <label>Passphrase for a new PC <input id="transferPass" type="password" autocomplete="new-password" /></label>
+      <div class="modal-actions">
+        <button id="btnKeysCancel" class="btn">Cancel</button>
+        <button id="btnKeysSave" class="btn btn-accent">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New PC: the folder was copied here with an encrypted login copy -->
+  <div id="restoreModal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Bring your login to this PC</h3>
+      <p class="muted">Your settings came with an encrypted copy of your API keys and
+        Zerodha login. Type the passphrase you chose on the old PC.</p>
+      <label>Passphrase <input id="restorePass" type="password" autocomplete="off" /></label>
+      <div class="modal-actions">
+        <button id="btnRestoreSkip" class="btn">Not now</button>
+        <button id="btnRestoreGo" class="btn btn-accent">Restore</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Login (2FA) modal -->
+  <div id="loginModal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Log in to Zerodha</h3>
+      <p id="loginHint" class="muted">Sending your saved User&nbsp;ID &amp;
+        password to Zerodha…</p>
+      <label>2FA / app code
+        <input id="twofa" type="text" inputmode="numeric" autocomplete="off"
+               maxlength="6" placeholder="123456" /></label>
+      <div class="modal-actions">
+        <button id="btnLoginKeys" class="btn" title="Change the saved API keys, User ID or password">API keys</button>
+        <button id="btnLoginCancel" class="btn">Cancel</button>
+        <button id="btnLoginGo" class="btn btn-accent">Log in</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- the page's script, in load order (one shared global scope; boot.js starts the page) -->
+  <script src="/static/js/core.js"></script>
+  <script src="/static/js/indicators.js"></script>
+  <script src="/static/js/chart-panel.js"></script>
+  <script src="/static/js/chart-panel-load.js"></script>
+  <script src="/static/js/chart-panel-live.js"></script>
+  <script src="/static/js/chart-panel-draw.js"></script>
+  <script src="/static/js/session.js"></script>
+  <script src="/static/js/sync.js"></script>
+  <script src="/static/js/toolbar.js"></script>
+  <script src="/static/js/tabs.js"></script>
+  <script src="/static/js/watchlist.js"></script>
+  <script src="/static/js/boot.js"></script>
+</body>
+</html>

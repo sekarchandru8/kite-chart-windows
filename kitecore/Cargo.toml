@@ -1,0 +1,32 @@
+[package]
+name = "kitecore"
+version = "0.1.0"
+edition = "2021"
+description = "Rust core for Kite Chart (Kite-own version): Kite market lists (top gainers/losers, most active), candle resampling, leverage filter, symbol search, brokerage report"
+
+[lib]
+name = "kitecore"
+crate-type = ["cdylib"]
+
+[dependencies]
+# "extension-module" is switched on by maturin (pyproject.toml) for the real
+# build; leaving it out here lets `cargo test` link against libpython.
+pyo3 = { version = "0.30", features = ["abi3-py310"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }   # exact float parsing, like Python
+csv = "1"
+
+[dependencies.windows-sys]
+version = "0.61"
+features = [
+    "Win32_Foundation",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_ProcessStatus",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

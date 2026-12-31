@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.tmp
+
+# Build output (packaging/build.ps1 keeps its own outside this folder)
+kitecore/target/
+build/
+dist/

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Zerodha Brokerage</title>
+  <style>
+    :root { --bg:#0b0e11; --panel:#131722; --border:#2a3242; --text:#d1d4dc;
+            --muted:#7d879c; --accent:#2962ff; --green:#26a69a; --red:#ef5350; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+           font: 13px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    h1 { font-size: 16px; margin: 0; color: #fff; }
+    .muted { color: var(--muted); }
+    .btn { background: var(--panel); color: var(--text); border: 1px solid var(--border);
+           border-radius: 4px; padding: 5px 10px; cursor: pointer; margin-left: auto; }
+    .btn:hover { border-color: var(--accent); }
+    .final { padding: 14px 18px; border-radius: 6px; background: var(--panel);
+             border: 1px solid var(--border); margin-bottom: 14px; }
+    .final .big { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: right; }
+    th { color: var(--muted); font-weight: 600; }
+    th:first-child, td:first-child, td.note { text-align: left; }
+    td.note { color: var(--muted); font-size: 12px; }
+    .warn { color: #ffb74d; }
+    tfoot td { font-weight: 700; border-bottom: none; }
+    .pos { color: var(--green); } .neg { color: var(--red); }
+    .charges { cursor: help; text-decoration: underline dotted var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Today's P&amp;L after brokerage</h1>
+    <span id="when" class="muted"></span>
+    <button id="reload" class="btn">⟳ Refresh</button>
+  </header>
+  <div id="out" class="muted">Loading today's trades…</div>
+<script>
+const inr = (v) => "₹" + Math.abs(v).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const signed = (v) => `<span class="${v >= 0 ? "pos" : "neg"}">${v < 0 ? "−" : ""}${inr(v)}</span>`;
+const RATES_STALE_DAYS = 183;   // same as the Floorplan's check
+const LABELS = { brokerage: "Brokerage", stt: "STT", txn: "Exchange txn", sebi: "SEBI",
+                 stamp: "Stamp duty", gst: "GST", dp: "DP charges" };
+
+// Polled every second so a new trade shows up on its own. Only redraws when
+// the numbers changed, so the table doesn't flicker or drop an open tooltip.
+let lastJson = "", busy = false;
+async function load() {
+  if (busy) return;   // previous request still running: skip this beat
+  busy = true;
+  try { await poll(); } finally { busy = false; }
+}
+async function poll() {
+  const out = document.getElementById("out");
+  const when = document.getElementById("when");
+  let j, raw;
+  try {
+    const r = await fetch("/x/brk/data", { cache: "no-store" });
+    raw = await r.text();
+    j = JSON.parse(raw);
+    if (!r.ok) throw new Error(j.error || r.statusText);
+  } catch (e) {
+    // Keep the last good report on screen; a blip just shows in the header.
+    if (lastJson) when.textContent = "update failed: " + e.message;
+    else { out.className = "muted"; out.textContent = "Couldn't load trades: " + e.message; }
+    return;
+  }
+  when.textContent = "live · " + new Date().toLocaleTimeString("en-IN");
+  if (raw === lastJson) return;
+  lastJson = raw;
+  // Zerodha changes its charges now and then: say when the rates were checked,
+  // and warn once that is over 6 months ago (kitecore/src/brokerage.rs).
+  const age = Math.floor((Date.now() - Date.parse(j.rates_checked + "T00:00:00+05:30")) / 864e5);
+  const stale = !(age <= RATES_STALE_DAYS);
+  const rates = `<p class="${stale ? "warn" : "muted"}">Charges use Zerodha's published equity
+    rates, checked ${j.rates_checked}${stale ? ` (${age} days ago): Zerodha may have changed
+    them since. Compare with zerodha.com/charges and update kitecore/src/brokerage.rs` : ""}.
+    Hover a charge for its breakdown.</p>`;
+  if (!j.rows.length) {
+    out.className = "muted";
+    out.innerHTML = "No equity trades executed today." + (stale ? rates : "");
+    return;
+  }
+  const rows = j.rows.map((r) => {
+    const tip = Object.entries(r.breakdown).filter(([, v]) => v)
+      .map(([k, v]) => `${LABELS[k]}: ${inr(v)}`).join("\n");
+    return `<tr>
+      <td><b>${r.symbol}</b> <span class="muted">${r.exchange} · ${r.product}</span></td>
+      <td>${r.buy_qty ? `${r.buy_qty} @ ${r.buy_avg.toFixed(2)}` : "—"}</td>
+      <td>${r.sell_qty ? `${r.sell_qty} @ ${r.sell_avg.toFixed(2)}` : "—"}</td>
+      <td>${signed(r.gross)}</td>
+      <td><span class="charges" title="${tip}">${inr(r.charges)}</span></td>
+      <td>${signed(r.net)}</td>
+      <td class="note">${r.note}</td></tr>`;
+  }).join("");
+  const word = j.net >= 0 ? "Final profit" : "Final loss";
+  out.className = "";
+  out.innerHTML = `
+    <div class="final">
+      <div class="muted">${word} after brokerage &amp; charges</div>
+      <div class="big">${signed(j.net)}</div>
+      <div class="muted">Gross ${j.gross < 0 ? "loss" : "P&amp;L"} ${signed(j.gross)} · charges ${inr(j.charges)}</div>
+    </div>
+    <table>
+      <thead><tr><th>Stock</th><th>Bought</th><th>Sold</th><th>Gross P&amp;L</th>
+        <th>Charges</th><th>Net P&amp;L</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot><tr><td>Total</td><td></td><td></td><td>${signed(j.gross)}</td>
+        <td>${inr(j.charges)}</td><td>${signed(j.net)}</td><td></td></tr></tfoot>
+    </table>
+    ${j.skipped.length ? `<p class="muted">Not included (not equity): ${j.skipped.join(", ")}</p>` : ""}
+    ${rates}`;
+}
+document.getElementById("reload").addEventListener("click", load);
+load();
+setInterval(load, 1000);
+</script>
+</body>
+</html>

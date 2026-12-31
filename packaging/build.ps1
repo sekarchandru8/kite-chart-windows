@@ -1,13 +1,15 @@
-# Builds "Kite Chart.exe" from the source.
+# Builds "Kite Chart.exe" and its installer, Kite-Chart-Setup.exe, from the source.
 #
-#   powershell -ExecutionPolicy Bypass -File packaging\build.ps1 [-Out FOLDER]
+#   powershell -ExecutionPolicy Bypass -File packaging\build.ps1 [-Out FOLDER] [-Iscc ISCC.exe]
 #
 # Needs Python 3.13, Rust (https://rustup.rs) and the Visual Studio C++ build
 # tools. The result is the folder "Kite Chart" in -Out (default: beside the
 # source folder); it runs on any 64-bit Windows 10 / 11 PC without them.
 # Working files (about 1 GB) go to %LOCALAPPDATA%\KiteChartBuild, not here, so
-# OneDrive doesn't sync them; that folder is safe to delete.
-param([string]$Out = "")
+# OneDrive doesn't sync them; that folder is safe to delete. The installer needs
+# Inno Setup (https://jrsoftware.org); without it only the app is built.
+param([string]$Out = "", [string]$Iscc = "")
+$version = "1.0.0"
 $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $PSScriptRoot
@@ -34,6 +36,8 @@ Invoke-Step "Installing libraries" {
 }
 
 $env:CARGO_TARGET_DIR = Join-Path $work "target"
+# Keep this PC's folder names (the user name) out of the compiled file.
+$env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$env:USERPROFILE=home", "-Clink-arg=/PDBALTPATH:kitecore.pdb" -join [char]0x1f
 $wheels = Join-Path $work "wheels"
 if (Test-Path $wheels) { Remove-Item -Recurse -Force $wheels }
 Invoke-Step "Building the Rust core" { & $py -m maturin build --release -m (Join-Path $root "kitecore\Cargo.toml") -i $py -o $wheels }
@@ -46,6 +50,8 @@ $json = @{ built = (Get-Date -Format "yyyy-MM-dd HH:mm")
            rust = "$(rustc --version)" } | ConvertTo-Json
 [IO.File]::WriteAllText($info, $json)      # UTF-8 without a BOM, also in Windows PowerShell 5
 $env:KITE_BUILD_JSON = $info
+$env:KITE_LICENSES = Join-Path $work "THIRD-PARTY-LICENSES.txt"
+Invoke-Step "Collecting licences" { & $py (Join-Path $PSScriptRoot "licenses.py") (Join-Path $root "kitecore\Cargo.toml") $env:KITE_LICENSES }
 Invoke-Step "Building Kite Chart.exe" {
     & $py -m PyInstaller --noconfirm --log-level WARN --distpath (Join-Path $work "dist") --workpath (Join-Path $work "pyinstaller") (Join-Path $PSScriptRoot "KiteChart.spec")
 }
@@ -53,3 +59,9 @@ Invoke-Step "Building Kite Chart.exe" {
 if (Test-Path $target) { Remove-Item -Recurse -Force $target }
 Copy-Item -Recurse (Join-Path $work "dist\Kite Chart") $target
 Write-Host "Done: $target\Kite Chart.exe"
+
+if (-not $Iscc) { $Iscc = Get-Item "$env:LOCALAPPDATA\Programs\Inno Setup *\ISCC.exe", "$env:ProgramFiles\Inno Setup *\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName }
+if ($Iscc) {
+    Invoke-Step "Building Kite-Chart-Setup.exe" { & $Iscc /Qp "/DAppDir=$target" "/DOutDir=$Out" "/DAppVer=$version" (Join-Path $PSScriptRoot "setup.iss") }
+    Write-Host "Done: $Out\Kite-Chart-Setup.exe"
+} else { Write-Host "Inno Setup not found: no installer built" }

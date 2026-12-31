@@ -11,6 +11,7 @@ datas = [
     (os.path.join(SPECPATH, "icon.ico"), "."),
     (os.path.join(ROOT, "LICENSE"), "."),
     (os.environ["KITE_BUILD_JSON"], "."),
+    (os.environ["KITE_LICENSES"], "."),
     # The Floorplan tab checks the program against its own sources.
     (os.path.join(APP, "kitedesktop.py"), "source/app"),
     (os.path.join(APP, "kitechart", "*.py"), "source/app/kitechart"),

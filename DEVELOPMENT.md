@@ -26,7 +26,7 @@ Needs Python 3.13, Rust 1.85 or newer ([rustup.rs](https://rustup.rs)) and the V
 powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 ```
 
-This makes the folder `Kite Chart` beside the source folder (`-Out FOLDER` for another place), replacing the previous build. Close the app first. Working files go to `%LOCALAPPDATA%\KiteChartBuild`, which is safe to delete.
+This makes the folder `Kite Chart` beside the source folder (`-Out FOLDER` for another place), replacing the previous build. Close the app first. With [Inno Setup](https://jrsoftware.org/isinfo.php) installed it also makes the installer, `Kite-Chart-Setup.exe` (`packaging/setup.iss`); the version number is at the top of `build.ps1`. Working files go to `%LOCALAPPDATA%\KiteChartBuild`, which is safe to delete.
 
 ## Run from source and test
 

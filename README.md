@@ -35,14 +35,16 @@ A Windows desktop app that shows live 2×2 pages of stock charts from **Zerodha 
 
 ## Install
 
-Nothing to install: open the `Kite Chart` folder and double-click **Kite Chart.exe**. Python and Rust are not needed.
+1. Download **[Kite-Chart-Setup.exe](https://github.com/sekarchandru8/kite-chart-windows/releases/latest/download/Kite-Chart-Setup.exe)**.
+2. Double-click it and follow the steps. It needs no administrator rights.
 
-- Keep the whole folder together: the `.exe` needs the `_internal` folder beside it.
-- For a shortcut, right-click **Kite Chart.exe** and choose **Show more options > Send to > Desktop**, or **Pin to Start**.
-- The program isn't signed, so on another PC Windows SmartScreen may warn the first time: **More info > Run anyway**.
+Setup brings everything the app needs, Python and all libraries included. If Microsoft Edge WebView2 is missing, it is downloaded from Microsoft and installed.
+
+The installer isn't signed, so Windows SmartScreen may warn: choose **More info > Run anyway**.
+
+To remove the app, use **Settings > Apps**. Your settings stay in `%LOCALAPPDATA%\Kite Chart` and your login in Windows Credential Manager until you delete them.
 
 To build it from this source yourself, see [DEVELOPMENT.md](DEVELOPMENT.md).
-
 ## Connect it to Zerodha
 
 You do steps 1 to 3 only once.
@@ -211,12 +213,12 @@ This button opens a window with today's profit or loss after Zerodha's charges, 
 
 ## Updating
 
-The Windows version doesn't update itself. After changing the source, build it again ([DEVELOPMENT.md](DEVELOPMENT.md)). Your settings and login stay as they are.
+The app doesn't update itself. Close it, then download and run the newest [Kite-Chart-Setup.exe](https://github.com/sekarchandru8/kite-chart-windows/releases/latest): it replaces the old version. Your settings and login stay as they are.
 
 ## Moving to another PC
 
 1. On the old PC, open **API keys**, choose a **Passphrase for a new PC** (at least 8 characters) and click **Save**. Close the app.
-2. Copy the `Kite Chart` program folder to the new PC. Also copy the settings folder: type `%LOCALAPPDATA%` in the File Explorer address bar, and copy `Kite Chart` from there to the same place on the new PC.
+2. Install Kite Chart on the new PC, but don't open it yet. Then copy the settings folder: type `%LOCALAPPDATA%` in the File Explorer address bar, and copy `Kite Chart` from there to the same place on the new PC.
 3. Open **Kite Chart.exe** there and type the passphrase when asked.
 
    ![The window that asks for the passphrase on the new PC](docs/images/restore.png)
